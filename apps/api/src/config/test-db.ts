@@ -1,32 +1,20 @@
-import { pool } from "./db.js";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { Pool } from "pg";
+import dotenv from "dotenv";
 
-async function testPool() {
-  console.log("Pool configuration:", {
-    total: pool.totalCount,
-    idle: pool.idleCount,
-    waiting: pool.waitingCount
-  });
+const currentFile = fileURLToPath(import.meta.url);
+const currentDirectory = path.dirname(currentFile);
 
-  const client = await pool.connect();
+dotenv.config({
+  path: path.resolve(currentDirectory, "../../../../.env"),
+});
 
-  console.log("Connection acquired!");
-
-  try {
-    const result = await client.query("SELECT NOW()");
-    console.log(result.rows[0]);
-  } finally {
-    client.release();
-  }
-
-  console.log("Connection released!");
-
-  console.log("Pool configuration:", {
-    total: pool.totalCount,
-    idle: pool.idleCount,
-    waiting: pool.waitingCount
-  });
-
-  await pool.end();
-}
-
-testPool();
+export const pool = new Pool({
+  host: "127.0.0.1",
+  port: Number(process.env.DB_PORT),
+  user: process.env.DB_USER,
+  password: process.env.DB_PASSWORD,
+  database: process.env.TEST_DB_NAME,
+  max: 10,
+});
